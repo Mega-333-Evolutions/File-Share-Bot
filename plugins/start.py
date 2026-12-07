@@ -4,14 +4,14 @@ import os
 import asyncio
 from pyrogram import Client, filters
 from pyrogram.enums import ParseMode
-from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
+from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, ChatJoinRequest
 from pyrogram.errors import FloodWait, UserIsBlocked, InputUserDeactivated, MediaCaptionTooLong
 
 from bot import Bot
-from config import FORCE_SUB_CHANNELS, OWNER_ID, FORCE_MSG, START_MSG, CUSTOM_CAPTION, DISABLE_CHANNEL_BUTTON, PROTECT_CONTENT, AUTO_DELETE_TIME, AUTO_DELETE_MSG, JOIN_REQUEST_ENABLE, LOGGER
+from config import FORCE_SUB_CHANNELS, JOIN_REQUEST_CHANNELS, OWNER_ID, FORCE_MSG, START_MSG, CUSTOM_CAPTION, DISABLE_CHANNEL_BUTTON, PROTECT_CONTENT, AUTO_DELETE_TIME, AUTO_DELETE_MSG, LOGGER
 from helper_func import subscribed, decode, get_messages, delete_file, get_missing_fsub_channels, shorten_caption, send_start_message
 from telegram_trouble import TELEGRAM_TROUBLE, FORCE_SUB_FAIL_OPEN, CHECK_TIMEOUT, RECHECK_AFTER, outage
-from database.database import add_user, del_user, full_userbase
+from database.database import add_user, del_user, full_userbase, add_join_request
 
 
 async def copy_to_user(msg, user_id, caption, reply_markup):
@@ -324,15 +324,21 @@ async def not_joined(client: Client, message: Message):
         except Exception:
             pass  # fall back to the cached title above
 
-        if bool(JOIN_REQUEST_ENABLE):
-            try:
-                invite = await client.create_chat_invite_link(
-                    chat_id=channel_id,
-                    creates_join_request=True
-                )
-                channel_url = invite.invite_link
-            except Exception:
-                pass  # fall back to the stored invite link, if any
+        if channel_id in JOIN_REQUEST_CHANNELS:
+            jr_url = info.get("join_request_link")
+            if jr_url:
+                channel_url = jr_url
+            else:
+                try:
+                    invite = await client.create_chat_invite_link(
+                        chat_id=channel_id,
+                        creates_join_request=True
+                    )
+                    channel_url = invite.invite_link
+                    if hasattr(client, "force_sub_info"):
+                        client.force_sub_info.setdefault(channel_id, {})["join_request_link"] = channel_url
+                except Exception:
+                    pass  # fall back to the stored invite link, if any
 
         if not channel_url:
             # Startup couldn't resolve this channel (e.g. brand-new channel the
@@ -446,3 +452,13 @@ Unsuccessful: <code>{unsuccessful}</code></b>"""
         msg = await message.reply(REPLY_ERROR)
         await asyncio.sleep(8)
         await msg.delete()
+
+
+@Bot.on_chat_join_request()
+async def handle_join_request(client: Bot, update: ChatJoinRequest):
+    """Record pending join requests for configured JOIN_REQUEST_CHANNELS."""
+    if not update.chat or not update.from_user:
+        return
+    if update.chat.id not in JOIN_REQUEST_CHANNELS:
+        return
+    await add_join_request(update.chat.id, update.from_user.id)

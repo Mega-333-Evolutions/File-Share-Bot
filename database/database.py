@@ -8,6 +8,7 @@ database = dbclient[DB_NAME]
 user_data = database['users']
 start_media_data = database['start_media']
 admins_data = database['admins']
+join_requests_data = database['join_requests']
 
 
 async def present_user(user_id: int) -> bool:
@@ -100,3 +101,36 @@ async def del_start_media():
     """Remove the saved start media."""
     await start_media_data.delete_one({'_id': 'current'})
     return
+
+
+# ── Join Requests ───────────────────────────────────────────────────────────
+# Tracks pending force-sub join requests so users who requested to join a
+# request-to-join channel are treated as subscribed before admin approval.
+
+
+def _join_request_key(channel_id: int, user_id: int) -> str:
+    return f"{channel_id}:{user_id}"
+
+
+async def add_join_request(channel_id: int, user_id: int):
+    """Record that a user has sent a join request for a channel."""
+    key = _join_request_key(channel_id, user_id)
+    await join_requests_data.replace_one(
+        {'_id': key},
+        {'_id': key, 'channel_id': channel_id, 'user_id': user_id},
+        upsert=True,
+    )
+
+
+async def has_join_request(channel_id: int, user_id: int) -> bool:
+    """Return True if the user has a recorded join request for the channel."""
+    found = await join_requests_data.find_one(
+        {'_id': _join_request_key(channel_id, user_id)},
+        {'_id': 1},
+    )
+    return bool(found)
+
+
+async def del_join_request(channel_id: int, user_id: int):
+    """Remove a recorded join request for a user in a channel."""
+    await join_requests_data.delete_one({'_id': _join_request_key(channel_id, user_id)})

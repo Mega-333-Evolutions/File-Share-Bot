@@ -7,9 +7,9 @@ from html import escape as _html_escape
 from html.parser import HTMLParser
 from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus
-from config import FORCE_SUB_CHANNELS, AUTO_DELETE_TIME, AUTO_DEL_SUCCESS_MSG, LOGGER
+from config import FORCE_SUB_CHANNELS, JOIN_REQUEST_CHANNELS, AUTO_DELETE_TIME, AUTO_DEL_SUCCESS_MSG, LOGGER
 from admin_access import is_admin
-from database.database import get_start_media
+from database.database import get_start_media, has_join_request
 from pyrogram.errors.exceptions.bad_request_400 import UserNotParticipant
 from pyrogram.errors import FloodWait
 
@@ -22,11 +22,13 @@ async def get_missing_fsub_channels(client, user_id):
     for channel_id in FORCE_SUB_CHANNELS:
         try:
             member = await client.get_chat_member(chat_id=channel_id, user_id=user_id)
+            if member.status in [ChatMemberStatus.OWNER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.MEMBER]:
+                continue
         except UserNotParticipant:
-            missing.append(channel_id)
+            pass
+        if channel_id in JOIN_REQUEST_CHANNELS and await has_join_request(channel_id, user_id):
             continue
-        if member.status not in [ChatMemberStatus.OWNER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.MEMBER]:
-            missing.append(channel_id)
+        missing.append(channel_id)
     return missing
 
 

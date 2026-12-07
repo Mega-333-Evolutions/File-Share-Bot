@@ -41,7 +41,38 @@ FORCE_SUB_CHANNELS = [
     c for c in (FORCE_SUB_CHANNEL, FORCE_SUB_CHANNEL2, FORCE_SUB_CHANNEL3) if c
 ]
 
-JOIN_REQUEST_ENABLE = os.environ.get("JOIN_REQUEST_ENABLED", None)
+def _parse_bool_env(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_channel_ids(raw: str) -> list[int]:
+    """Parse a comma- or space-separated list of Telegram channel IDs."""
+    channels = []
+    for token in raw.replace(",", " ").split():
+        try:
+            cid = int(token)
+        except ValueError:
+            continue
+        if cid and cid not in channels:
+            channels.append(cid)
+    return channels
+
+
+JOIN_REQUEST_ENABLE = _parse_bool_env("JOIN_REQUEST_ENABLED", default=False)
+
+# Comma- or space-separated force-sub channel IDs where request-to-join
+# invite links are used and pending join requests count as joined.
+# If unset and JOIN_REQUEST_ENABLED is true, falls back to all FORCE_SUB_CHANNELS.
+_raw_jr_channels = os.environ.get("JOIN_REQUEST_CHANNELS", "")
+if _raw_jr_channels.strip():
+    JOIN_REQUEST_CHANNELS = _parse_channel_ids(_raw_jr_channels)
+elif JOIN_REQUEST_ENABLE:
+    JOIN_REQUEST_CHANNELS = list(FORCE_SUB_CHANNELS)
+else:
+    JOIN_REQUEST_CHANNELS = []
 
 TG_BOT_WORKERS = int(os.environ.get("TG_BOT_WORKERS", "16"))
 

@@ -145,7 +145,8 @@ sent as plain text.
 * `FORCE_SUB_CHANNEL` Optional: ForceSub Channel ID, leave 0 if you want disable force sub
 * `PROTECT_CONTENT` Optional: True if you need to prevent files from forwarding
 * `AUTO_DELETE_TIME `  Set the time in seconds for automatic file deletion. Default is False, which disables auto-deletion.
-* `JOIN_REQUEST_ENABLED` Optional: Set to "True" to enable join request for the channel. Default is "False".
+* `JOIN_REQUEST_CHANNELS` Optional: Comma- or space-separated force-sub channel IDs (e.g. `-1001234567890,-1009876543210`) that use request-to-join invite links and treat pending join requests as joined.
+* `JOIN_REQUEST_ENABLED` Optional: Set to "True" to enable join request for all force-sub channels when `JOIN_REQUEST_CHANNELS` is unset. Default is "False".
 
 ### Extra Variables
 
