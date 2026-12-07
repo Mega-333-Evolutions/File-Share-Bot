@@ -32,13 +32,14 @@ DB_NAME = os.environ.get("DATABASE_NAME", "filesharexbot")
 #force sub channel id, if you want enable force sub
 FORCE_SUB_CHANNEL = int(os.environ.get("FORCE_SUB_CHANNEL", "0"))
 
-#optional 2nd and 3rd force sub channels. Leave unset/0 to disable them.
+#optional 2nd, 3rd and 4th force sub channels. Leave unset/0 to disable them.
 FORCE_SUB_CHANNEL2 = int(os.environ.get("FORCE_SUB_CHANNEL2", "0"))
 FORCE_SUB_CHANNEL3 = int(os.environ.get("FORCE_SUB_CHANNEL3", "0"))
+FORCE_SUB_CHANNEL4 = int(os.environ.get("FORCE_SUB_CHANNEL4", "0"))
 
 #combined list of all configured force sub channels (skips any that are 0/unset)
 FORCE_SUB_CHANNELS = [
-    c for c in (FORCE_SUB_CHANNEL, FORCE_SUB_CHANNEL2, FORCE_SUB_CHANNEL3) if c
+    c for c in (FORCE_SUB_CHANNEL, FORCE_SUB_CHANNEL2, FORCE_SUB_CHANNEL3, FORCE_SUB_CHANNEL4) if c
 ]
 
 def _parse_bool_env(name: str, default: bool = False) -> bool:

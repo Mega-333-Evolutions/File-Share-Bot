@@ -27,12 +27,14 @@ def test_parse_channel_ids_and_config_reload(monkeypatch):
     monkeypatch.setenv("FORCE_SUB_CHANNEL", "-100111")
     monkeypatch.setenv("FORCE_SUB_CHANNEL2", "-100222")
     monkeypatch.setenv("FORCE_SUB_CHANNEL3", "0")
-    monkeypatch.setenv("JOIN_REQUEST_CHANNELS", "-100222, -100333")
+    monkeypatch.setenv("FORCE_SUB_CHANNEL4", "-100444")
+    monkeypatch.setenv("JOIN_REQUEST_CHANNELS", "-100222, -100444")
     monkeypatch.delenv("JOIN_REQUEST_ENABLED", raising=False)
 
     reloaded = importlib.reload(config)
     try:
-        assert reloaded.JOIN_REQUEST_CHANNELS == [-100222, -100333]
+        assert reloaded.FORCE_SUB_CHANNELS == [-100111, -100222, -100444]
+        assert reloaded.JOIN_REQUEST_CHANNELS == [-100222, -100444]
         assert reloaded.JOIN_REQUEST_ENABLE is False
 
         # JOIN_REQUEST_ENABLED=False must not enable join requests.
@@ -46,11 +48,12 @@ def test_parse_channel_ids_and_config_reload(monkeypatch):
         monkeypatch.setenv("JOIN_REQUEST_ENABLED", "True")
         reloaded = importlib.reload(config)
         assert reloaded.JOIN_REQUEST_ENABLE is True
-        assert reloaded.JOIN_REQUEST_CHANNELS == [-100111, -100222]
+        assert reloaded.JOIN_REQUEST_CHANNELS == [-100111, -100222, -100444]
     finally:
         monkeypatch.delenv("FORCE_SUB_CHANNEL", raising=False)
         monkeypatch.delenv("FORCE_SUB_CHANNEL2", raising=False)
         monkeypatch.delenv("FORCE_SUB_CHANNEL3", raising=False)
+        monkeypatch.delenv("FORCE_SUB_CHANNEL4", raising=False)
         monkeypatch.delenv("JOIN_REQUEST_CHANNELS", raising=False)
         monkeypatch.delenv("JOIN_REQUEST_ENABLED", raising=False)
         importlib.reload(config)
