@@ -53,6 +53,7 @@ def _parse_channel_ids(raw: str) -> list[int]:
     """Parse a comma- or space-separated list of Telegram channel IDs."""
     channels = []
     for token in raw.replace(",", " ").split():
+        token = token.strip("[]\"'")
         try:
             cid = int(token)
         except ValueError:

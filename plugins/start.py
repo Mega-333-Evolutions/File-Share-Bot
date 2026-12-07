@@ -337,8 +337,12 @@ async def not_joined(client: Client, message: Message):
                     channel_url = invite.invite_link
                     if hasattr(client, "force_sub_info"):
                         client.force_sub_info.setdefault(channel_id, {})["join_request_link"] = channel_url
-                except Exception:
-                    pass  # fall back to the stored invite link, if any
+                except Exception as e:
+                    LOGGER(__name__).warning(
+                        "Failed to create join-request invite link for %s: %s",
+                        channel_id,
+                        e,
+                    )  # fall back to the stored invite link, if any
 
         if not channel_url:
             # Startup couldn't resolve this channel (e.g. brand-new channel the
